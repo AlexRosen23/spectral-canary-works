@@ -10,5 +10,11 @@
   },
   "engines": {
     "node": ">=22.22.0"
+  },
+  "overrides": {
+    "basic-ftp": "6.2.1",
+    "cross-spawn": "7.1.2",
+    "engine.io": "6.6.12",
+    "ws": "8.23.0"
   }
 }
