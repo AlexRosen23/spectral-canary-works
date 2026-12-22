@@ -134,16 +134,16 @@ def capabilities_answer() -> dict[str, Any]:
             "shadow scoring that never changes a response",
             "10% sticky canary routing with version headers",
             "paired McNemar and flag-rate guardrails, one observation per card",
+            "saturation-aware guardrail: an overloaded gateway pauses the release instead of blaming the candidate",
             "atomic compare-and-swap rollback, verified by real predictions",
             "hash-chained append-only audit log and generated postmortems",
-            "seeded chaos replay: 10 failure scenarios with expected outcomes",
+            "seeded chaos replay: 11 failure scenarios with expected outcomes",
             "Prometheus metrics, SSE event feed, control-room UI",
             "LLM triage lane: immutable prompt bundles (prompt + model + params), code-graded regression suite with "
             "pass^3, shadow, 10% canary with online grading and latency/token-cost SLOs, same rollback path",
             "OpenTelemetry GenAI client metrics (semantic conventions, Development status) on /metrics",
         ],
         "not_implemented": [
-            "saturation-aware guardrail (overload is still read as a candidate failure)",
             "multi-replica controller (guardrail windows live in one process)",
             "sequential testing / alpha spending across windows",
             "LLM-as-judge graders (all LLM-lane graders are code; labels are rule-derived, not human)",

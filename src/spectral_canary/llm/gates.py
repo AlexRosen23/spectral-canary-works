@@ -88,6 +88,20 @@ def run_llm_offline_gate(
         hs["raw_results"] = hpath.name
         hs["reused_previous_run"] = hreused
 
+    # An unanswered call says nothing about a bundle, and it lowers the bar when it is the champion's.
+    errors = {"candidate": cs["call_errors"], "champion": hs["call_errors"] if hs else 0}
+    checks.append(
+        _check(
+            "backend_answered_all_calls",
+            not any(errors.values()),
+            errors,
+            0,
+            "model calls failed or timed out during the suite; check the model server and propose again",
+        )
+    )
+    if any(errors.values()):
+        return _report(candidate, champion, checks, cs, hs, gold_sha)
+
     sv = cs["schema_valid"]["rate"]
     checks.append(
         _check(

@@ -141,19 +141,21 @@ def event_hash(
     release_id: str | None,
     payload: dict[str, Any],
     run_id: str | None,
+    ts: float | None = None,
 ) -> str:
-    body = _canonical(
-        {
-            "prev": prev_hash,
-            "kind": kind,
-            "actor": actor,
-            "simulated": bool(simulated),
-            "release_id": release_id,
-            "payload": payload,
-            "run_id": run_id,
-        }
-    )
-    return hashlib.sha256(body.encode()).hexdigest()
+    """Hash of one event. ``ts=None`` is the format of events recorded before the time was part of it."""
+    body = {
+        "prev": prev_hash,
+        "kind": kind,
+        "actor": actor,
+        "simulated": bool(simulated),
+        "release_id": release_id,
+        "payload": payload,
+        "run_id": run_id,
+    }
+    if ts is not None:
+        body["ts"] = float(ts)
+    return hashlib.sha256(_canonical(body).encode()).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -241,12 +243,13 @@ class Store:
         row = conn.execute("SELECT hash FROM events ORDER BY seq DESC LIMIT 1").fetchone()
         prev = row["hash"] if row else GENESIS
         payload = json.loads(_canonical(payload))
-        h = event_hash(prev, kind, actor, simulated, release_id, payload, self.run_id)
+        ts = float(self.clock())
+        h = event_hash(prev, kind, actor, simulated, release_id, payload, self.run_id, ts)
         cur = conn.execute(
             "INSERT INTO events (ts, run_id, kind, actor, simulated, release_id, payload_json, prev_hash, hash)"
             " VALUES (?,?,?,?,?,?,?,?,?)",
             (
-                self.clock(),
+                ts,
                 self.run_id,
                 kind,
                 actor,
@@ -289,9 +292,10 @@ class Store:
     def verify_event_chain(self) -> dict[str, Any]:
         prev = GENESIS
         n = 0
+        timed = False  # once an event's hash covers its time, every later one must
         with self._conn() as c:
             for r in c.execute("SELECT * FROM events ORDER BY seq"):
-                expect = event_hash(
+                parts = (
                     prev,
                     r["kind"],
                     r["actor"],
@@ -300,7 +304,9 @@ class Store:
                     json.loads(r["payload_json"]),
                     r["run_id"],
                 )
-                if r["prev_hash"] != prev or r["hash"] != expect:
+                with_ts = r["hash"] == event_hash(*parts, ts=r["ts"])
+                timed = timed or with_ts
+                if r["prev_hash"] != prev or not (with_ts or (not timed and r["hash"] == event_hash(*parts))):
                     return {"ok": False, "broken_at_seq": r["seq"], "checked": n}
                 prev = r["hash"]
                 n += 1

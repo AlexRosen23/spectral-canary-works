@@ -52,6 +52,7 @@ def build_runtime(
     paths = state_paths(home).ensure()
     db = Path(db_path) if db_path else default_db_path(paths)
     store = Store(db, clock=clock) if clock else Store(db)
+    store.run_id = os.environ.get("SCW_RUN_ID") or None
     policy = policy or ReleasePolicy.load()
     faults = FaultInjector()
     service = InferenceService(store, paths, policy, faults)

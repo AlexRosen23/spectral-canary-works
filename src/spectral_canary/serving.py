@@ -14,6 +14,7 @@ import logging
 import os
 import queue
 import random
+import sqlite3
 import threading
 import time
 import uuid
@@ -115,7 +116,13 @@ class ModelPool:
         rec = self.store.get_model(version)
         if rec is None:
             raise art.ArtifactError(f"unknown_version: {version}")
-        if art.sha256_file(Path(rec["artifact_path"])) != rec["artifact_sha256"]:
+        try:
+            actual = art.sha256_file(Path(rec["artifact_path"]))
+        except FileNotFoundError:
+            raise art.ArtifactError("artifact_missing") from None
+        except OSError as exc:
+            raise art.ArtifactError(f"artifact_unreadable: {exc.strerror}") from exc
+        if actual != rec["artifact_sha256"]:
             raise art.ArtifactError("artifact_hash_mismatch")
 
     def evict(self, version: str) -> None:
@@ -209,6 +216,12 @@ class PredictOutcome:
     headers: dict[str, str] = field(default_factory=dict)
 
 
+def scenario_label(ctx: dict[str, Any]) -> str | None:
+    """The caller's free-form scenario label as text (it is stored in a text column)."""
+    s = ctx.get("scenario")
+    return s if s is None or isinstance(s, str) else str(s)[:200]
+
+
 class TelemetryWriter:
     """Bounded, batched writer for request rows. When the queue is full rows are dropped and counted
     (backpressure never blocks or fails a prediction)."""
@@ -221,6 +234,7 @@ class TelemetryWriter:
         self.dropped = 0
         self._stop = threading.Event()
         self._flush_lock = threading.Lock()
+        self._held: list[dict[str, Any]] = []  # rows a busy database refused, in order, for the next flush
         self._thread = threading.Thread(target=self._run, name="scw-telemetry", daemon=True)
         self._thread.start()
 
@@ -233,14 +247,31 @@ class TelemetryWriter:
 
     def flush(self) -> None:
         with self._flush_lock:
-            rows = []
+            rows, self._held = self._held, []
             while True:
                 try:
                     rows.append(self.q.get_nowait())
                 except queue.Empty:
                     break
-            if rows:
+            if not rows:
+                return
+            try:
                 self.store.insert_requests(rows)
+            except sqlite3.OperationalError:
+                self._held = rows[-self.q.maxsize :]
+                self._drop(len(rows) - len(self._held))
+                raise
+            except Exception:  # one row the database cannot store must not cost the others
+                for row in rows:
+                    try:
+                        self.store.insert_requests([row])
+                    except Exception:
+                        self._drop(1)
+                        log.exception("telemetry row dropped")
+
+    def _drop(self, n: int) -> None:
+        self.dropped += n
+        tm.TELEMETRY_DROPPED.inc(n)
 
     def _run(self) -> None:
         while not self._stop.wait(self.interval_s):
@@ -334,7 +365,7 @@ class InferenceService:
         features = payload.get("features")
         ctx = payload.get("context") or {}
         simulated = bool(ctx.get("simulated", False))
-        scenario = ctx.get("scenario")
+        scenario = scenario_label(ctx)
         request_key = str(payload.get("request_key") or request_id)
         snap = self.snapshot()
         dep = snap.deployment

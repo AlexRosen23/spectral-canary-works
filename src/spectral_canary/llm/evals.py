@@ -41,12 +41,13 @@ def run_suite(
     timeout_s: float = 60.0,
     log: Any = None,
 ) -> tuple[list[dict[str, Any]], Path, bool]:
-    """Returns (rows, jsonl path, reused). Reuses a finished run of the same immutable bundle + gold set + k."""
+    """Returns (rows, jsonl path, reused). Reuses a finished run of the same immutable bundle + gold set + k; a run in
+    which the backend did not answer every call is not finished, and runs again."""
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{lb.version}-{lb.sha256[:12]}-gold{gold_sha[:12]}-k{k}.jsonl"
     if path.exists():
         prev = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
-        if len(prev) == len(cases) * k:
+        if len(prev) == len(cases) * k and all(r["ok"] for r in prev):
             return prev, path, True
 
     def one(job: tuple[dict[str, Any], int]) -> dict[str, Any]:

@@ -152,6 +152,20 @@ def run_cell(
     }
 
 
+def slo_compliance(cells: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One row per cell at c<=16. A cell without a single successful request has no latency and fails its SLOs."""
+    return [
+        {
+            "cell": f"{c['mode']}-c{c['concurrency']}",
+            "availability_ok": bool(c["availability"]) and c["availability"] >= SLOS["availability"]["objective"],
+            "latency_p95_ok": bool(c["latency_ms"]) and c["latency_ms"]["p95"] <= SLOS["latency_p95_ms"]["objective"],
+            "telemetry_ok": c["telemetry_dropped"] == 0,
+        }
+        for c in cells
+        if c["concurrency"] <= 16
+    ]
+
+
 def run_loadtests(paths: Any, args: argparse.Namespace) -> int:
     from .cli import git_commit, machine_info, start_server, stop_server
     from .drivers import InProcessDriver
@@ -225,17 +239,7 @@ def run_loadtests(paths: Any, args: argparse.Namespace) -> int:
             f"versions {res['served_versions']}"
         )
         cells.append(res)
-    slo = []
-    for c in cells:
-        if c["concurrency"] <= 16 and c["latency_ms"]:
-            slo.append(
-                {
-                    "cell": f"{c['mode']}-c{c['concurrency']}",
-                    "availability_ok": c["availability"] >= SLOS["availability"]["objective"],
-                    "latency_p95_ok": c["latency_ms"]["p95"] <= SLOS["latency_p95_ms"]["objective"],
-                    "telemetry_ok": c["telemetry_dropped"] == 0,
-                }
-            )
+    slo = slo_compliance(cells)
     n_pass = sum(all(v for k, v in s.items() if k.endswith("_ok")) for s in slo)
     report = {
         "run_id": root.name,
