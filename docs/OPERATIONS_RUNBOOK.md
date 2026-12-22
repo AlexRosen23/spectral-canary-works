@@ -12,7 +12,7 @@ Base URL `http://127.0.0.1:5120`. `TOKEN` is the operator token from `var/secret
 ```bash
 curl -s localhost:5120/readyz | jq            # champion loaded + hash verified?
 curl -s localhost:5120/v1/overview | jq       # pointer, active release, audit-chain status
-curl -s localhost:5120/v1/events?limit=50 | jq '.[] | [.seq,.kind,.actor] | @tsv' -r | tail -20
+curl -s 'localhost:5120/v1/events?limit=5000' | jq '.[] | [.seq,.kind,.actor] | @tsv' -r | tail -20   # oldest first; past 5,000 add &after=<seq>
 curl -s localhost:5120/metrics | grep -E 'scw_(requests_total|rollbacks|candidate_fallbacks|schema_errors)'
 ```
 

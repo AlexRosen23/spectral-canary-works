@@ -163,10 +163,15 @@ def evaluate_llm_window(
     if cand["calls"] < policy.min_candidate_requests:
         insufficient.append(f"candidate requests {cand['calls']} < {policy.min_candidate_requests}")
     else:
+        invalid_rate = cand["invalid_outputs"] / cand["calls"]
         if cand["error_rate"] > policy.max_error_rate:
             breaches.append(
                 f"candidate failure rate {cand['error_rate']:.3f} > budget {policy.max_error_rate} "
                 f"({cand['invalid_outputs']} invalid outputs)"
+            )
+        elif invalid_rate > policy.max_invalid_output_rate:
+            breaches.append(
+                f"candidate invalid-output rate {invalid_rate:.3f} > budget {policy.max_invalid_output_rate}"
             )
         p95, ref = cand["latency_ms"]["p95"], champ["latency_ms"]["p95"]
         if p95 and ref and p95 > policy.latency_p95_budget_ms and p95 > policy.latency_p95_ratio_vs_champion * ref:
@@ -250,6 +255,14 @@ def _encode(fields: list[dict[str, Any]]) -> dict[str, np.ndarray]:
     }
 
 
+def _comparable(fields: Any) -> bool:
+    """``fields`` is optional caller input: only complete ones that read as numbers can be compared."""
+    try:
+        return bool(fields) and all(np.isfinite(a).all() and (a >= 0).all() for a in _encode([fields]).values())
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
 _K = {
     "card_not_present": 2,
     "new_device": 2,
@@ -268,7 +281,7 @@ def _reference() -> dict[str, np.ndarray]:
 
 
 def input_drift(rows: list[dict[str, Any]], major: float = 0.25) -> dict[str, Any]:
-    fields = [r["alert"]["fields"] for r in rows if r.get("alert") and r["alert"].get("fields")]
+    fields = [r["alert"]["fields"] for r in rows if r.get("alert") and _comparable(r["alert"].get("fields"))]
     if not fields:
         return {"n": 0, "status": "no_data", "features": {}, "max_psi": None}
     live, ref = _encode(fields), _reference()

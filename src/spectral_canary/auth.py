@@ -12,6 +12,7 @@ import hmac
 import json
 import os
 import secrets
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,9 +36,15 @@ def ensure_operators_file(path: Path) -> dict[str, str]:
         return {o["id"]: o["token"] for o in data["operators"]}
     path.parent.mkdir(parents=True, exist_ok=True)
     ops = [{"id": i, "role": r, "token": secrets.token_urlsafe(24)} for i, r in DEFAULT_OPERATORS]
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w") as fh:
-        json.dump({"note": "local demo operator tokens; never commit", "operators": ops}, fh, indent=2)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".operators-")  # readable by the owner only
+    try:
+        with os.fdopen(fd, "w") as fh:
+            json.dump({"note": "local demo operator tokens; never commit", "operators": ops}, fh, indent=2)
+        os.link(tmp, path)  # appears complete or not at all, and never replaces another process's tokens
+    except FileExistsError:
+        return ensure_operators_file(path)
+    finally:
+        os.unlink(tmp)
     return {o["id"]: o["token"] for o in ops}
 
 
