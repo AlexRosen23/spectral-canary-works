@@ -25,7 +25,7 @@ for p in targets:
     errs = sorted(v.iter_errors(m), key=lambda e: list(e.path))
     compat = m.get("input_schema", {}).get("schema_sha256") == schema_hash()
     status = "ok" if not errs and compat else "FAIL"
-    print(f"{status:4}  {p.relative_to(PROJECT_ROOT)}")
+    print(f"{status:4}  {p.relative_to(PROJECT_ROOT) if p.is_relative_to(PROJECT_ROOT) else p}")
     for e in errs[:5]:
         print(f"      {'/'.join(map(str, e.path))}: {e.message}")
     if not compat:

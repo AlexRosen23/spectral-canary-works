@@ -60,10 +60,16 @@ export default function LlmLane() {
   const cur = rels.find((r) => r.release_id === open) ?? null;
   useEffect(() => {
     setPm(null);
+    let current = true; // a slow answer must not land under a release chosen after it
     if (runId && cur?.state === "rolled_back") {
       fetch(`${API}/v1/runs/${encodeURIComponent(runId)}/postmortem?release_id=${encodeURIComponent(cur.release_id)}`)
-        .then((r) => (r.ok ? r.text() : null)).then(setPm).catch(() => setPm(null));
+        .then((r) => (r.ok ? r.text() : null))
+        .then((t) => current && setPm(t))
+        .catch(() => current && setPm(null));
     }
+    return () => {
+      current = false;
+    };
   }, [runId, cur?.release_id, cur?.state]);
 
   if (missing) {

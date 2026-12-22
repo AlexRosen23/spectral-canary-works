@@ -255,6 +255,16 @@ def run_offline_gate(
             if not hs:
                 continue
             if min(cs["positives"], hs["positives"]) < policy.min_slice_positives:
+                checks.append(
+                    Check(
+                        f"slice_recall:{name}",
+                        True,
+                        {"candidate_positives": cs["positives"], "champion_positives": hs["positives"]},
+                        f">= {policy.min_slice_positives} positives",
+                        f"insufficient_support: slice {name} has too few positives to judge",
+                        skipped=True,
+                    )
+                )
                 continue
             d = round(cs["recall"] - hs["recall"], 4)
             if worst is None or d < worst[1]:

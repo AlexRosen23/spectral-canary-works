@@ -24,7 +24,7 @@ from typing import Any
 
 from .. import artifacts as art
 from ..paths import StatePaths
-from ..serving import PredictOutcome, TelemetryWriter, routes_to_candidate
+from ..serving import PredictOutcome, TelemetryWriter, routes_to_candidate, scenario_label
 from ..store import Deployment
 from . import otel
 from .bundles import BundlePool, LoadedBundle
@@ -149,7 +149,7 @@ class LLMService:
             "release_id": dep.release_id if dep.mode in ("shadow", "canary") else None,
             "generation": dep.generation,
             "simulated": int(simulated),
-            "scenario": ctx.get("scenario"),
+            "scenario": scenario_label(ctx),
         }
         problems = validate_alert(alert)
         if problems:

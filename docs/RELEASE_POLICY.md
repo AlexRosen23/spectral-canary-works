@@ -12,7 +12,8 @@ registered ──offline gate──▶ validated ──load+smoke──▶ stagi
 ```
 
 Transitions not shown in `controller.TRANSITIONS` are refused (`illegal transition`). Only one release can
-be active at a time.
+be active at a time, and a release whose champion has changed since its gate must be proposed again. Rolling
+back the champion also ends a release that was being measured against it.
 
 ## 1. Offline gate (`gates.py`). Is this artifact allowed to see any traffic?
 

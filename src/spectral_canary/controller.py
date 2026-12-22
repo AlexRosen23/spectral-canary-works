@@ -87,6 +87,24 @@ class Controller:
                 return r
         return None
 
+    def _require_current(self, rel: dict[str, Any]) -> None:
+        """One release can be active at a time, and its evidence is only about the champion it was gated against."""
+        for other in self.store.list_releases():
+            if other["state"] in ACTIVE_STATES and other["release_id"] != rel["release_id"]:
+                raise ReleaseError(f"release {other['release_id']} is already active ({other['state']})")
+        champion = self.store.deployment().champion_version
+        if champion != rel["champion_version"]:
+            raise ReleaseError(
+                f"{rel['release_id']} was gated against {rel['champion_version']}, but the champion is now {champion}; "
+                "propose the candidate again"
+            )
+
+    def _close_active(self, trigger: str, reason: str) -> None:
+        """The champion changed under a running release: its evidence no longer applies, so it ends."""
+        for other in self.store.list_releases():
+            if other["state"] in ACTIVE_STATES:
+                self.rollback(other["release_id"], actor="controller", trigger=trigger, reason=reason)
+
     @staticmethod
     def require_role(role: str, needed: str) -> None:
         if ROLE_RANK.get(role, -1) < ROLE_RANK[needed]:
@@ -209,6 +227,7 @@ class Controller:
         with self._lock:
             rel = self._release(release_id)
             self._check(rel, "staging")
+            self._require_current(rel)
             try:
                 smoke = self._staging_smoke(rel["candidate_version"])
             except ArtifactError as exc:
@@ -235,6 +254,7 @@ class Controller:
         with self._lock:
             rel = self._release(release_id)
             self._check(rel, "shadow")
+            self._require_current(rel)
             dep = self.store.deployment()
             self.service.writer.flush()
             start = self.store.max_request_seq()
@@ -262,6 +282,7 @@ class Controller:
         with self._lock:
             rel = self._release(release_id)
             self._check(rel, "canary")
+            self._require_current(rel)
             if rel["state"] == "shadow":
                 summary = self.shadow_report(release_id)
                 self.store.update_release(
@@ -293,6 +314,7 @@ class Controller:
                     "canary_start_seq": start,
                     "last_eval_seq": start,
                     "healthy_windows": 0,
+                    "last_evaluation": None,  # a resumed canary earns its eligibility again
                 },
                 candidate_version=rel["candidate_version"],
                 mode="canary",
@@ -311,9 +333,8 @@ class Controller:
             return
         with self._lock:
             self._pending[rid] = self._pending.get(rid, 0) + 1
-            due = self._pending[rid] >= self.policy.canary.window_requests
-        if due:
-            self.evaluate(rid)
+            if self._pending[rid] >= self.policy.canary.window_requests:
+                self.evaluate(rid)  # under the same lock: two requests at the boundary make one window
 
     def evaluate(self, release_id: str, actor: str = "controller") -> dict[str, Any]:
         with self._lock:
@@ -334,10 +355,12 @@ class Controller:
                 else (rel["healthy_windows"] if ev["verdict"] == "insufficient_evidence" else 0)
             )
             ev["healthy_windows"] = healthy
+            # A window too small to judge says nothing either way: it neither earns nor takes away eligibility.
+            was_eligible = bool((rel.get("last_evaluation") or {}).get("promotion_eligible"))
             ev["promotion_eligible"] = (
                 healthy >= self.policy.canary.healthy_windows_to_promote
                 and ev["labels_sufficient"]
-                and ev["verdict"] == "healthy"
+                and (ev["verdict"] == "healthy" or (ev["verdict"] == "insufficient_evidence" and was_eligible))
             )
             self.store.update_release(
                 release_id,
@@ -413,6 +436,8 @@ class Controller:
                 )
                 raise ReleaseError(f"candidate artifact changed since validation: {exc}") from exc
             dep = self.store.deployment()
+            if dep.release_id != release_id or dep.mode != "canary":
+                raise ReleaseError(f"{release_id} is not the release in canary traffic")
             approvals = [*rel["approvals"], {"actor": actor, "role": role, "ts": self.store.clock()}]
             self.store.swap_deployment(
                 dep.generation,
@@ -480,6 +505,11 @@ class Controller:
                     target = rel["champion_version"]
                     if not target:
                         raise ReleaseError("no previous champion to roll back to")
+                    if dep.champion_version not in (rel["candidate_version"], target):
+                        raise ReleaseError(
+                            f"{release_id} no longer serves: the champion is {dep.champion_version}; "
+                            "roll back the release that promoted it"
+                        )
                     self.service.pool.reverify(target)  # never roll back onto a tampered artifact
                     fields: dict[str, Any] = {
                         "champion_version": target,
@@ -534,6 +564,8 @@ class Controller:
                 actor="controller",
                 release_id=release_id,
             )
+            if rel["state"] == "promoted":
+                self._close_active("champion_rolled_back", f"the champion was rolled back to {target} ({release_id})")
             return {
                 **self._release(release_id),
                 "rollback_status": "rolled_back",
@@ -623,6 +655,7 @@ class Controller:
                                 dep_release_id=None,
                             )
                             actions.append({"action": "champion_reverted", "to": lkg})
+                            self._close_active("champion_reverted", f"the champion was reverted to {lkg}")
                         except ArtifactError:
                             self.store.append_event("recovery.no_safe_champion", {"error": str(exc)}, actor=actor)
                     else:

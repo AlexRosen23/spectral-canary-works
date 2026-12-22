@@ -105,10 +105,15 @@ def validate_record(record: dict[str, Any]) -> list[str]:
         if isinstance(v, bool) or not isinstance(v, int | float):
             problems.append(f"{f.name}: expected number, got {type(v).__name__}")
             continue
-        if f.kind == "int" and not float(v).is_integer():
+        try:
+            x = float(v)
+        except OverflowError:  # an integer beyond the float range
+            problems.append(f"{f.name}: not finite")
+            continue
+        if f.kind == "int" and not x.is_integer():
             problems.append(f"{f.name}: expected integer, got {v!r}")
             continue
-        if not np.isfinite(float(v)):
+        if not np.isfinite(x):
             problems.append(f"{f.name}: not finite")
             continue
         if f.minimum is not None and v < f.minimum:
