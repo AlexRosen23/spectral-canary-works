@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Install the Python and web dependencies (`make setup` without the local secrets; tests make their own).
+# verify-pr runs this before scripts/check.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+uv sync --frozen
+(cd web && npm ci --no-audit --no-fund)
