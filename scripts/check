@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Repo gates: the full pytest suite, then the control-room web app (typecheck, unit tests, build), as CI's
+# test and web jobs run them. Runs scripts/setup first if the dependencies are missing.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [ ! -d .venv ] || [ ! -d web/node_modules ]; then scripts/setup; fi
+uv run --frozen pytest -q -n "${TEST_WORKERS:-4}" --dist worksteal
+(cd web && npm run typecheck && npm test && npm run build)
+echo "scripts/check: all gates passed"
