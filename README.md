@@ -26,6 +26,18 @@ model is safe to serve", with every number traceable to a recorded run.
 
 **Try it:** `make setup && make demo` (the full ML release story over real HTTP), or `make start` for the UI and API on http://127.0.0.1:5120.
 
+## The public page
+
+`site/` is a small game at <https://spectral-canary.alextrosen.dev>: watch a canary release and decide whether to ship.
+It uses the odds of the recorded rollback and the same exact McNemar test. It is plain HTML, CSS and JavaScript with no
+packages, and it does not need the app.
+
+```sh
+node --test site/canary.test.mjs   # the odds, the test and the rule
+node site/build.mjs                # writes site/dist and .cloudflare/output/v0, and stops on a dead link or a stray file
+npx cf@0.15.0 deploy --prebuilt --mode production
+```
+
 ## At a glance
 
 | | |

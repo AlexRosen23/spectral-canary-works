@@ -282,6 +282,7 @@ Counted from source on 2026-11-15, not run.
 
 | Date | PR | Change |
 | --- | --- | --- |
+| 2026-12-27 | site | Public page in `site/` at spectral-canary.alextrosen.dev: a "would you ship it?" game, the recorded run, About, privacy and terms |
 | 2026-11-10 | #12 | Hygiene: no local paths in public evidence or new event logs; README CI numbers refreshed |
 | 2026-11-10 | #11 | Bit-identical compiled single-row scorer; 2.1 to 2.6x gateway throughput |
 | 2026-11-10 | #10 | `make demo` gets its own port, starving `--scale` refused, `start.sh` honours `SCW_HOME` |
