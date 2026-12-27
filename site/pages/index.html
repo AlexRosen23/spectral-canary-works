@@ -1,0 +1,32 @@
+<title>Would you ship it? · Spectral Canary Works</title>
+<meta name="description" content="A new fraud model passed every test. Give it a few customers, watch the evidence, and decide: ship it or pull it back. A browser game about releasing AI safely.">
+<!--HEAD-->
+<main id="main">
+  <section class="hero wide">
+    <div><h1>It passed every test. Would you ship it?</h1><p>A shop has a new model for spotting fraud. Miners used to take a canary down first, so one customer in ten gets the new model. Watch what it misses, then decide.</p><button type="button" id="go">Send in the canary</button></div>
+    <svg id="bird" viewBox="0 0 400 400" aria-hidden="true"><path fill="#111" d="M250 300 372 398H322L226 330z"/><path fill="#ffd800" d="M70 150a92 92 0 0 1 184 0c62 26 96 86 84 158-9 52-52 92-112 92h-28C126 400 78 342 78 262c0-40-8-70-8-112z"/><path fill="#e8b800" d="M196 220c70-4 124 40 134 112-60 14-140-18-134-112z"/><path fill="#f0592a" d="M74 128 16 156l58 24z"/><circle class="eye" cx="132" cy="134" r="13" fill="#111"/><path class="shut" d="M118 134h30" stroke="#111" stroke-width="8" stroke-linecap="round"/></svg>
+  </section>
+
+  <section class="game wide" aria-label="The game">
+    <div class="top"><p>Sometimes the new model is worse. Sometimes it&rsquo;s fine and just unlucky.</p><p>Frauds so far <b id="seen">0</b></p></div>
+    <div class="lanes">
+      <div class="lane"><span>Only the old model caught it</span><b id="n-old">0</b><div class="pile" id="old" aria-hidden="true"></div></div>
+      <div class="lane"><span>Only the new model caught it</span><b id="n-new">0</b><div class="pile" id="new" aria-hidden="true"></div></div>
+    </div>
+    <div class="row"><button type="button" id="stop" disabled>Pull it back</button><button type="button" id="ship" disabled>Ship it to everyone</button></div>
+    <p id="state" role="status"></p>
+    <div id="answer" role="status" hidden><strong id="verdict"></strong><p id="why"></p><p id="rule"></p><p id="score"></p></div>
+    <noscript>Turn on JavaScript to play.</noscript>
+  </section>
+
+  <section class="true"><div class="two wide">
+    <div><h2>The rule doesn&rsquo;t guess</h2><p>It ignores small gaps. It pulls the new model back only when luck would explain the gap less than 1 time in 100.</p><p>I built a full release system around that rule and gave it a model that had passed every check. Then the simulated customers changed. These are the results of that run.</p><p><a href="https://github.com/AlexRosen23/spectral-canary-works">Read the code</a></p></div>
+    <dl class="facts"><div><dt>83</dt><dd>frauds out of 112 the old model would have caught</dd></div><div><dt>65</dt><dd>the new one caught</dd></div><div><dt>1 in 681</dt><dd>the odds that luck alone did that</dd></div><div><dt>50 of 50</dt><dd>test requests answered by the old model again after the switch back</dd></div></dl>
+  </div></section>
+
+  <section class="hire"><div class="two wide">
+    <div><h2>AI on your website, tested first</h2></div>
+    <div><p>I set up a small assistant that answers customers from your own pages. I test it on 10 real questions and show you the answers before anyone else sees it. What it can&rsquo;t answer goes to your email.</p><div class="row"><a class="button" href="__BUY__">See the FAQ Bot, $349</a></div><p>One payment. Live within 5 business days.</p></div>
+  </div></section>
+</main>
+<script type="module" src="home.js"></script>
