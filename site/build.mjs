@@ -62,7 +62,7 @@ ${path === '/404.html' ? '' : `<link rel="canonical" href="${ORIGIN}${path}">\n<
 <a class="skip" href="#main">Skip to the page</a>
 <header class="bar wide"><a class="brand" href="/">Spectral Canary Works</a><nav aria-label="Pages"><a href="https://alextrosen.dev/services/">Services</a><a href="/about/">About</a></nav></header>
 ${body.trim()}
-<footer><div class="wide">© 2026 Alex T. Rosen · <a href="/about/">About, privacy and terms</a> · <a href="https://alextrosen.dev/">More from Alex</a></div></footer>
+<footer><div class="wide">© 2026 Alex T. Rosen · <a href="/how-it-works/">How it works</a> · <a href="/about/">About, privacy and terms</a> · <a href="https://alextrosen.dev/">More from Alex</a></div></footer>
 </body>
 </html>
 `.replaceAll('__BUY__', BUY).replace(/(src|href)="((?:shots\/)?[\w-]+\.(?:jpg|js|css))"/g, (_, a, name) => { if (!named.has(name)) throw new Error(`${f} uses ${name}, which is not in src`); return `${a}="${named.get(name)}"`; });
