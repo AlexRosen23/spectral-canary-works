@@ -1,0 +1,18 @@
+<title>How a canary release catches a bad ML model · Spectral Canary Works</title>
+<meta name="description" content="Offline gate, shadow scoring, a 10% sticky canary, a paired McNemar test and a verified rollback, shown with one recorded run on simulated traffic.">
+<!--HEAD-->
+<main id="main" class="text wide">
+  <h1>How a canary release catches a bad model</h1>
+  <p>Spectral Canary Works is a small release system for machine learning models that runs on one laptop. This page describes what it does. The data and traffic are synthetic; the predictions, routing, statistics and rollback are real runs of the code.</p>
+  <h2>The steps a model goes through</h2>
+  <p><strong>Offline gate.</strong> The model file must match its registered hash and reproduce its test predictions, and it may not be meaningfully worse than the model in service.</p>
+  <p><strong>Shadow.</strong> It scores the same requests as the current model, but its answers are only recorded.</p>
+  <p><strong>Canary.</strong> It answers 10% of requests. The same card always goes to the same model.</p>
+  <p><strong>Promotion.</strong> A person approves it, and it can&rsquo;t be the person who proposed it.</p>
+  <h2>How it decides to pull a model back</h2>
+  <p>On canary requests the old model scores the same request too, so the two are compared on identical cases. When frauds are labeled, an exact McNemar test asks whether luck would explain the gap. With fewer than 20 labeled frauds, the system makes no quality claim and promotion stays blocked.</p>
+  <p>Rollback swaps one pointer back to the previous model, then checks the recovery with real predictions and writes a postmortem from its own hash-chained event log.</p>
+  <h2>The recorded run</h2>
+  <p>One candidate passed every offline check. Then the simulated traffic shifted toward a kind of fraud it had barely learned. It caught 65 of 112 labeled frauds where the old model would have caught 83 (p = 0.0015), and the system rolled it back. All 50 check requests afterwards were answered by the old model.</p>
+  <p>The defect was built on purpose to test the system. <a href="https://github.com/AlexRosen23/spectral-canary-works/blob/main/docs/INCIDENT_POSTMORTEM.md">Read the postmortem</a>, <a href="https://github.com/AlexRosen23/spectral-canary-works">read the code</a>, or <a href="/">play the game</a>.</p>
+</main>

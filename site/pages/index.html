@@ -1,5 +1,6 @@
-<title>Would you ship it? · Spectral Canary Works</title>
-<meta name="description" content="A new fraud model passed every test. Give it a few customers, watch the evidence, and decide: ship it or pull it back. A browser game about releasing AI safely.">
+<title>Would you ship it? A canary release game · Spectral Canary Works</title>
+<meta name="description" content="A free browser game about canary releases: a new fraud model passed every test. Watch it on one customer in ten, then ship it or pull it back.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Spectral Canary Works","url":"https://spectral-canary.alextrosen.dev/","description":"A browser game and a how-it-works page about canary releases for machine learning models."}</script>
 <!--HEAD-->
 <main id="main">
   <section class="hero wide">
@@ -23,6 +24,11 @@
     <div><h2>The rule doesn&rsquo;t guess</h2><p>It ignores small gaps. It pulls the new model back only when luck would explain the gap less than 1 time in 100.</p><p>I built a full release system around that rule and gave it a model that had passed every check. Then the simulated customers changed. These are the results of that run.</p><p><a href="https://github.com/AlexRosen23/spectral-canary-works">Read the code</a></p></div>
     <dl class="facts"><div><dt>83</dt><dd>frauds out of 112 the old model would have caught</dd></div><div><dt>65</dt><dd>the new one caught</dd></div><div><dt>1 in 681</dt><dd>the odds that luck alone did that</dd></div><div><dt>50 of 50</dt><dd>test requests answered by the old model again after the switch back</dd></div></dl>
   </div></section>
+
+  <section class="text wide">
+    <h2>What is a canary release?</h2>
+    <p>A new version goes to a small share of traffic first, while the old one still serves the rest. If the evidence shows the new one is worse, traffic goes back before most people meet it. <a href="/how-it-works/">How the release system behind this game works</a>.</p>
+  </section>
 
   <section class="hire"><div class="two wide">
     <div><h2>AI on your website, tested first</h2></div>
